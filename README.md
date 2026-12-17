@@ -1,1 +1,33 @@
-# database_review
+# Coffee Query · Ôn tập IT004
+
+Web tĩnh cho 6 mã đề năm học 2025–2026. Mở trang và chọn một đề. Người học không cần cài phần mềm, tạo tài khoản hoặc kết nối SQL Server. Mỗi người dùng bộ nhớ của trình duyệt trên thiết bị đang học. Không có bảng điểm tập trung.
+
+- **Đủ đề** là chế độ mặc định, gồm 9 câu và chấm trên 10 điểm. Mỗi câu mở một trình soạn thảo trống khi làm lần đầu. Các câu chạy độc lập.
+  - **Phần 1 (3 điểm)** — Cơ sở dữ liệu trống. Tự tạo bảng, khai báo khóa chính và khóa ngoại.
+  - **Phần 2 (2 điểm)** — Có sẵn 6 bảng với khóa và 0 dòng dữ liệu. Tự viết các ràng buộc và trigger. Mỗi lần chạy đều bắt đầu từ lược đồ chuẩn.
+  - **Phần 3 (5 điểm)** — 6 bảng đã có dữ liệu từ ScriptData. Viết trực tiếp các truy vấn. Bài làm ở hai phần đầu không ảnh hưởng đến dữ liệu phần 3.
+- **Chỉ phần 3** là lựa chọn luyện riêng năm câu truy vấn, mở thẳng câu 3.1.
+- Thời gian thi thử là 75 phút, lấy theo đề đầy đủ. Chế độ luyện tập tự do không giới hạn thời gian. Cấu trúc này không xác nhận nội dung thi năm nay.
+- Chọn **Lược đồ** để xem từng bảng và mở thêm các dòng. Dữ liệu ca 1–2 gồm 115 dòng cho QLRESORT, ca 3 gồm 58 dòng cho QLTUTHIEN. Các trường nhận dạng cá nhân đã được thay thế, ngày theo ISO và chuỗi dữ liệu không dấu. Những bất nhất về ngày, tổng tiền được giữ lại và ghi chú trên trang chi tiết đề.
+- **Ctrl + Enter** thực thi, **Ctrl + S** lưu. Bôi đen mã để chạy một đoạn mà không chấm. Dùng **Nộp lại** sau khi sửa câu đã nộp. Có thể tải bài đã nộp thành tệp SQL hoặc ZIP.
+- Muốn học cùng nhau, gửi URL trang tổng quan hoặc đường dẫn tới chi tiết đề. Đường dẫn trong màn hình làm bài phụ thuộc lịch sử riêng của từng trình duyệt.
+
+## Giới hạn chấm
+
+Mỗi lượt chạy dùng SQLite trong Web Worker riêng, hủy sau 10 giây nếu quá thời gian. Cú pháp phổ biến như TOP, WITH TIES, YEAR, MONTH, DATEPART và một số ràng buộc được chuyển đổi. Trigger 2.3 chỉ mô phỏng các mẫu IF EXISTS với inserted hoặc UPDATE của đề 302. T-SQL nâng cao, biến, kiểu, collation và thông báo lỗi có thể khác SQL Server. Đây là công cụ ôn tập cá nhân. Các lời giải và đáp án được chuyển đến trình duyệt, không dùng để tổ chức thi thật.
+
+Phần 3 đối chiếu với kết quả của lời giải tham khảo chạy trước trên Microsoft SQL Server trên hai bộ dữ liệu. Phần 1 và 2 dùng kiểm tra lược đồ và các tình huống thử. Một đáp án vượt qua các trường hợp này vẫn có thể sai trên bộ khác. Điểm và lời giải không phải của trường.
+
+## Xuất bản hoặc sửa mã
+
+- Thư mục **dist** đã có sẵn giao diện và dữ liệu. Đưa toàn bộ nội dung của nó lên thư mục gốc của một website tĩnh hỗ trợ HTTPS, bao gồm cả tệp worker, phông chữ, JSON, SQL và thông báo giấy phép. Mở qua URL của website.
+- Để sửa mã, dùng Node.js 22 hoặc 24. Chạy `npm ci`, `npm run build`, rồi `npm test` ở thư mục gốc. Có thể chạy `python -m http.server 8790 --bind 127.0.0.1 --directory dist` để kiểm tra tại http://127.0.0.1:8790 trên máy cá nhân.
+- Dữ liệu ẩn danh và kết quả tham khảo nằm trong `static/course.json`. Cần tính lại kết quả khi đổi dữ liệu chấm. Hai tệp QLRESORT.sql và QLTUTHIEN.sql khởi tạo bảng và dữ liệu trên SQL Server khi đã chọn một CSDL trống.
+
+## Cập nhật trên Vercel
+
+Repo dùng thư mục gốc làm Root Directory, Framework Preset **Other**, cài bằng `npm ci`, chạy `npm run build && npm test` và xuất bản `dist`. Cấu hình có sẵn trong `vercel.json`, không cần biến môi trường hay máy chủ SQL.
+
+Sửa tệp nguồn trong `web`, `engine` hoặc `static`. Sau khi kiểm thử, commit và push lên `main` để Vercel triển khai bản mới. Kiểm tra commit và trạng thái **Ready** trong **Deployments**. Chia sẻ tên miền production để người học giữ được tiến độ trên cùng một trình duyệt. Tiến độ không tự chuyển giữa các tên miền.
+
+Xem [hướng dẫn kết nối GitHub với Vercel](https://vercel.com/docs/git/vercel-for-github) và [cấu hình vercel.json](https://vercel.com/docs/project-configuration/vercel-json).

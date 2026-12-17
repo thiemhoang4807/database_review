@@ -1,0 +1,72 @@
+const { evaluate } = require('./evaluate.cjs');
+const course = require('../dist/course.json');
+const init = require('../dist/sql-asm.js');
+const assert = require('node:assert/strict');
+init().then((SQL) => {
+  let pass = 0;
+  for (const [code, exam] of Object.entries(course.exams)) {
+    for (const [i, q] of exam.questions.entries()) {
+      const r = evaluate(SQL, course, { code, i, sql: q.sql });
+      if (r.passed) pass++;
+      else console.log('FAILED', code, q.num, r.error || r.message);
+    }
+  }
+  console.log('Passed', pass, 'of 54');
+  assert.equal(pass, 54);
+  for (const [code, exam] of Object.entries(course.exams)) {
+    const src = course.dbs[exam.db];
+    const tables = Object.keys(src.tables);
+    const counts = 'SELECT ' + tables.map((t) => '(SELECT COUNT(*) FROM ' + t + ') AS ' + t).join(', ');
+    const runSelected = (i, sql) => evaluate(SQL, course, { code, i, sql, selected: true });
+    const sampleCounts = tables.map((t) => src.sample[t].length);
+    assert.equal(tables.length, 6);
+    assert.equal(
+      sampleCounts.reduce((a, b) => a + b, 0),
+      exam.db === 'QLRESORT' ? 115 : 58,
+    );
+    // Move between sections out of order. Editing a table must never affect a different run.
+    for (const i of [4, 1, 0, 2, 5, 3, 6, 7, 8]) {
+      if (i === 0) {
+        assert.deepEqual(Object.keys(runSelected(i, 'SELECT 1').schema), []);
+        assert.ok(runSelected(i, counts).error);
+        continue;
+      }
+      const actual = runSelected(i, counts);
+      assert.equal(actual.error, undefined, code + ' question ' + i);
+      assert.deepEqual(actual.sets[0].rows[0], i < 4 ? tables.map(() => 0) : sampleCounts);
+      for (const name of tables) {
+        assert.ok(
+          actual.schema[name].columns.some((c) => c.pk),
+          code + ' ' + name,
+        );
+      }
+    }
+    assert.equal(runSelected(4, 'DELETE FROM ' + tables[tables.length - 1]).affected, sampleCounts.at(-1));
+    assert.deepEqual(runSelected(4, counts).sets[0].rows[0], sampleCounts);
+    assert.deepEqual(
+      runSelected(3, counts).sets[0].rows[0],
+      tables.map(() => 0),
+    );
+  }
+  console.log('All six exams start each question with the correct tables and row counts.');
+  const run = (i, sql, selected = false, code = '101') => evaluate(SQL, course, { code, i, sql, selected });
+  assert.equal(run(4, 'SELECT MaDV,TenDV FROM DICHVU').passed, false);
+  assert.equal(run(4, 'SELECT * FROM PHONG', true).sets[0].rows.length, 12);
+  assert.equal(run(4, 'SELECT COUNT(*) FROM CT_GDUNGHO', true, '302').sets[0].rows[0][0], 24);
+  assert.equal(
+    run(1, "ALTER TABLE PHONG ADD CHECK (LoaiPhong <> 'Deluxe' OR GiaPhong >=500000)").passed,
+    false,
+  );
+  assert.equal(run(3, course.exams['101'].questions[3].sql.replace('NOT BETWEEN', 'BETWEEN')).passed, false);
+  assert.equal(run(3, 'SELECT COUNT(*) FROM PHONG', true).sets[0].rows[0][0], 0);
+  assert.ok(run(0, 'SELECT COUNT(*) FROM PHONG', true).error);
+  assert.equal(
+    run(4, course.exams['101'].questions[4].sql.replace('Da xac nhan', 'Đã xác nhận')).passed,
+    true,
+  );
+  assert.equal(run(8, 'SELECT MaDV,TenDV FROM DICHVU WHERE 1=0', false, '202').passed, false);
+  assert.equal(run(5, course.exams['101'].questions[5].sql.replace(' DESC', ' ASC')).passed, false);
+  assert.equal(run(4, 'DELETE FROM PHONG', true).passed, false);
+  assert.equal(run(4, 'SELECT COUNT(*) FROM PHONG', true).sets[0].rows[0][0], 12);
+  console.log('All additional checks passed.');
+});
