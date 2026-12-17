@@ -1,5 +1,7 @@
 # Coffee Query · Ôn tập IT004
 
+[Mở trang ôn tập trên Vercel](https://coffeequery-it004.vercel.app/) · [Thử đề 101](https://coffeequery-it004.vercel.app/#exam/101) · [Thử đề 301](https://coffeequery-it004.vercel.app/#exam/301)
+
 Web tĩnh cho 6 mã đề năm học 2025–2026. Mở trang và chọn một đề. Người học không cần cài phần mềm, tạo tài khoản hoặc kết nối SQL Server. Mỗi người dùng bộ nhớ của trình duyệt trên thiết bị đang học. Không có bảng điểm tập trung.
 
 - **Đủ đề** là chế độ mặc định, gồm 9 câu và chấm trên 10 điểm. Mỗi câu mở một trình soạn thảo trống khi làm lần đầu. Các câu chạy độc lập.
@@ -20,7 +22,7 @@ Phần 3 đối chiếu với kết quả của lời giải tham khảo chạy 
 
 ## Xuất bản hoặc sửa mã
 
-- Thư mục **dist** đã có sẵn giao diện và dữ liệu. Đưa toàn bộ nội dung của nó lên thư mục gốc của một website tĩnh hỗ trợ HTTPS, bao gồm cả tệp worker, phông chữ, JSON, SQL và thông báo giấy phép. Mở qua URL của website.
+- Sau khi build, thư mục **dist** chứa giao diện và dữ liệu. Khi tự triển khai lên một máy chủ web tĩnh, đưa toàn bộ nội dung của thư mục này lên thư mục gốc của website HTTPS, bao gồm cả tệp worker, phông chữ, JSON, SQL và thông báo giấy phép.
 - Để sửa mã, dùng Node.js 22 hoặc 24. Chạy `npm ci`, `npm run build`, rồi `npm test` ở thư mục gốc. Có thể chạy `python -m http.server 8790 --bind 127.0.0.1 --directory dist` để kiểm tra tại http://127.0.0.1:8790 trên máy cá nhân.
 - Dữ liệu ẩn danh và kết quả tham khảo nằm trong `static/course.json`. Cần tính lại kết quả khi đổi dữ liệu chấm. Hai tệp QLRESORT.sql và QLTUTHIEN.sql khởi tạo bảng và dữ liệu trên SQL Server khi đã chọn một CSDL trống.
 
