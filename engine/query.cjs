@@ -1,16 +1,30 @@
 const { translate, textOperators } = require('./translate.cjs');
 const { installFunctions } = require('./functions.cjs');
+// Comments and string contents are already masked. Treat quoted names as
+// single identifiers, including names with spaces, parentheses or SQL keywords.
+function checkExamSyntax(sql) {
+  const tokens = sql.replace(
+    /\[(?:[^\]]|\]\])*\]|"(?:""|[^"])*"|\x60(?:\x60\x60|[^\x60])*\x60|§\d+§/g,
+    ' name ',
+  );
+  const cte =
+    /(?<![\p{L}\p{M}\p{N}_$#@])WITH\s+(?:RECURSIVE\s+)?[\p{L}\p{M}\p{N}_$#@]+(?:\s*\([^()]*\)\s*|\s+)AS\s*(?:(?:NOT\s+)?MATERIALIZED\s*)?\(/iu;
+  if (cte.test(tokens))
+    throw Error('Bài thi không cho dùng CTE (WITH … AS). Hãy viết truy vấn con trong FROM, JOIN hoặc IN.');
+}
+
 // Translate only the SQL Server constructs used by the course, never execute JavaScript from a query.
 function normalize(text, db, tables = {}) {
   if (!text.trim() || text.length > 40000) throw Error('Nhập từ 1 đến 40.000 ký tự SQL.');
   const literals = [],
     unicode = new Set();
-  let sql = text.replace(/\r/g, '').replace(/--[^\n]*|\/\*[\s\S]*?\*\/|N?'(?:''|[^'])*'/gi, (part) => {
+  let sql = text.replace(/\r\n?/g, '\n').replace(/--[^\n]*|\/\*[\s\S]*?\*\/|N?'(?:''|[^'])*'/gi, (part) => {
     if (!/^N?'/i.test(part)) return ' ';
     if (/^n'/i.test(part)) unicode.add(literals.length);
     const s = part.replace(/^n'/i, "'");
     return '§' + (literals.push(s) - 1) + '§';
   });
+  checkExamSyntax(sql);
   function restore(placeholder, n, offset, source) {
     let s = literals[n] || "''";
     const before = source.slice(Math.max(0, offset - 96), offset);

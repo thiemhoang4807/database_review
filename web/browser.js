@@ -1,5 +1,5 @@
 import { createRunner } from './runner.mjs';
-const catalog = fetch('/course.json').then((r) => {
+const catalog = fetch(__COURSE_URL__).then((r) => {
   if (!r.ok) throw Error('Không tải được dữ liệu');
   return r.json();
 });

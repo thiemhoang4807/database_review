@@ -18,7 +18,7 @@ function request(worker, payload, timeout, error) {
     }
   });
 }
-export function createRunner(course, create = () => new Worker('/practice.js?v=2')) {
+export function createRunner(course, create = () => new Worker(__GRADER_URL__)) {
   let ready = null,
     queue = Promise.resolve();
   function reset(worker) {

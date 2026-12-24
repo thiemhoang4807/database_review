@@ -9,6 +9,7 @@ Web tĩnh cho 6 mã đề năm học 2025–2026. Mở trang và chọn một đ
   - **Phần 2 (2 điểm)** — Có sẵn 6 bảng với khóa và 0 dòng dữ liệu. Tự viết các ràng buộc và trigger. Mỗi lần chạy đều bắt đầu từ lược đồ chuẩn.
   - **Phần 3 (5 điểm)** — 6 bảng đã có dữ liệu từ ScriptData. Viết trực tiếp các truy vấn. Bài làm ở hai phần đầu không ảnh hưởng đến dữ liệu phần 3.
 - **Chỉ phần 3** là lựa chọn luyện riêng năm câu truy vấn, mở thẳng câu 3.1.
+- Cả luyện tập và thi thử đều chặn CTE dạng `WITH tên AS (...)` khi chạy và chấm bài. Các lời giải dùng truy vấn con, JOIN hoặc HAVING. Web vẫn hỗ trợ bí danh AS và TOP (1) WITH TIES để lấy các dòng đồng hạng.
 - Thời gian thi thử là 75 phút, lấy theo đề đầy đủ. Chế độ luyện tập tự do không giới hạn thời gian. Cấu trúc này không xác nhận nội dung thi năm nay.
 - Chọn **Lược đồ** để xem từng bảng và mở thêm các dòng. Dữ liệu ca 1–2 gồm 115 dòng cho QLRESORT, ca 3 gồm 58 dòng cho QLTUTHIEN. Các trường nhận dạng cá nhân đã được thay thế, ngày theo ISO và chuỗi dữ liệu không dấu. Những bất nhất về ngày, tổng tiền được giữ lại và ghi chú trên trang chi tiết đề.
 - Trong trình soạn thảo, **F5** hoặc **Ctrl + Enter** thực thi, **Ctrl + S** lưu, **Ctrl + Space** hiện gợi ý hàm. Bôi đen mã để chạy một đoạn mà không chấm. Dùng **Nộp lại** sau khi sửa câu đã nộp. Có thể tải bài đã nộp thành tệp SQL hoặc ZIP.

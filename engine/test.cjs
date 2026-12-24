@@ -2,6 +2,18 @@ const { evaluate } = require('./evaluate.cjs');
 const course = require('../dist/course.json');
 const init = require('../dist/sql-asm.js');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const asset = (file) => readFileSync(require.resolve('../dist/' + file));
+for (const [parent, file] of [
+  ['index.html', 'app.js'],
+  ['index.html', 'app.css'],
+  ['app.js', 'course.json'],
+  ['app.js', 'practice.js'],
+]) {
+  const version = createHash('sha256').update(asset(file)).digest('hex').slice(0, 12);
+  assert.ok(asset(parent).includes('/' + file + '?v=' + version), 'Stale asset reference: ' + file);
+}
 init().then((SQL) => {
   let pass = 0;
   for (const [code, exam] of Object.entries(course.exams)) {
@@ -50,6 +62,38 @@ init().then((SQL) => {
   }
   console.log('All six exams start each question with the correct tables and row counts.');
   const run = (i, sql, selected = false, code = '101') => evaluate(SQL, course, { code, i, sql, selected });
+  // Catch CTEs even if a student's last SELECT would otherwise earn full marks.
+  const correct = course.exams['101'].questions[4].sql;
+  const cte = 'WITH a AS (' + correct.replace(/;\s*$/, '') + ') SELECT * FROM a';
+  for (const sql of [
+    cte,
+    ';wItH/* tên */[Đơn đặt phòng] (x, y) AS (SELECT 1, 2) SELECT * FROM [Đơn đặt phòng]',
+    'SELECT 0;\nWITH "x" AS (SELECT 1), b AS (SELECT * FROM "x") SELECT * FROM b',
+    'WITH ĐơnHàng -- tên\n(c)AS(SELECT 1) SELECT c FROM ĐơnHàng',
+    'WITH RECURSIVE a(x) AS (SELECT 1) SELECT * FROM a',
+    'WITH a AS NOT MATERIALIZED (SELECT 1) SELECT * FROM a',
+    'SELECT * FROM (WITH a AS (SELECT 1) SELECT * FROM a) t',
+  ]) {
+    for (const selected of [false, true]) {
+      const r = run(4, sql, selected);
+      assert.equal(r.passed, false);
+      assert.match(r.error, /CTE .*truy vấn con/);
+      assert.deepEqual(r.sets, []);
+    }
+  }
+  assert.match(run(3, 'CREATE TRIGGER t ON PHONG AFTER INSERT AS BEGIN ' + cte + ' END').error, /CTE/);
+  assert.ok(run(4, '/* WITH a AS ( */ -- WITH b AS (SELECT 9)\n' + correct).passed);
+  assert.deepEqual(run(4, "SELECT N'WITH a AS (''test'')' AS GhiChu", true).sets[0].rows, [
+    ["WITH a AS ('test')"],
+  ]);
+  assert.equal(run(4, 'SELECT 1 AS [WITH a AS (x)]', true).error, undefined);
+  assert.equal(
+    run(4, 'SELECT TOP (1) WITH TIES MaPH AS Ma FROM PHONG ORDER BY MaPH', true).sets[0].rows.length,
+    1,
+  );
+  const check = course.exams['101'].questions[1].sql.replace('ADD CONSTRAINT', 'WITH CHECK ADD CONSTRAINT');
+  assert.ok(run(1, check).passed);
+  console.log('CTE checks passed for grading, selections, comments, identifiers, WITH CHECK and WITH TIES.');
   require('./test-functions.cjs')(run, course);
   assert.equal(run(4, 'SELECT MaDV,TenDV FROM DICHVU').passed, false);
   assert.equal(run(4, 'SELECT * FROM PHONG', true).sets[0].rows.length, 12);

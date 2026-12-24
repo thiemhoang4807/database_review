@@ -338,7 +338,7 @@ function Detail({ course, code, history, begin, update }) {
           <div>
             <b>Phần 3 · Truy vấn</b>
             <span>
-              Đã nạp {db.count} dòng của {db.label.toLowerCase()}. Viết 5 truy vấn trên dữ liệu này.
+              Đã nạp {db.count} dòng của {db.label.toLowerCase()}. Viết 5 truy vấn, không dùng CTE (WITH … AS).
             </span>
             <strong>5 điểm</strong>
           </div>

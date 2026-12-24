@@ -67,6 +67,7 @@ function Question({ q, db, i, source, code }) {
           <ChevronDown size={14} />
         </summary>
         {tip(code, i, db)}
+        {i >= 4 && ' Không dùng CTE (WITH … AS). Có thể dùng truy vấn con trong FROM, JOIN hoặc IN.'}
       </details>
       <DatasetStatus {...{ source, i }} />
       <h4>Mô tả cơ sở dữ liệu</h4>
@@ -178,6 +179,10 @@ function Help({ close }) {
         <li>
           Mỗi lần thực thi dùng CSDL mới. Câu 1 bắt đầu trống, phần 2 có bảng trống. Chỉ phần 3 nạp dữ liệu
           ScriptData. Dùng GO trên dòng riêng để tách lô lệnh.
+        </li>
+        <li>
+          Cả luyện tập và thi thử đều chặn CTE <code>WITH tên AS (...)</code>. Bạn vẫn có thể đặt bí danh
+          bằng <code>AS</code> và dùng <code>TOP (1) WITH TIES</code> để lấy tất cả các dòng đồng hạng.
         </li>
         <li>
           Kiểm tra đúng tên cột, phân biệt chữ hoa, thứ tự cột và số dòng trùng. Chỉ kiểm tra thứ tự dòng ở
