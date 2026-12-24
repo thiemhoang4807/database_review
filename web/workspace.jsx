@@ -249,6 +249,9 @@ export function Workspace({ a, course, theme, online, update, finish }) {
     if (body.current) body.current.scrollTop = 0;
   }
   useEffect(() => {
+    // Warm the worker while the student reads the question. A failed startup is
+    // retried by run() without changing the draft or marking the answer wrong.
+    api('prepare').catch(() => {});
     function close(e) {
       if (!picker.current?.contains(e.target)) openMenu(false);
     }
@@ -319,10 +322,10 @@ export function Workspace({ a, course, theme, online, update, finish }) {
         Object.assign(sent, { pass: res.passed, pending: false });
         update(a);
       }
-    } catch {
+    } catch (error) {
       setResult((v) => ({
         ...v,
-        [i]: { error: 'Chưa khởi động được bộ chạy SQL. Hãy tải lại trang rồi thử lại.' },
+        [i]: { error: error.message || 'Chưa khởi động được bộ chạy SQL. Hãy tải lại trang rồi thử lại.' },
       }));
     } finally {
       working(false);

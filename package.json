@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node engine/test.cjs"
+    "test": "node engine/test.cjs && node engine/test-runner.mjs"
   },
   "keywords": [],
   "author": "",
