@@ -101,7 +101,12 @@ function checkRule(db, checks) {
   for (const [statement, ok, val] of checks) {
     let accepted = true;
     try {
-      db.run(statement.replace(/\bN(?=')/gi, ''));
+      let insert = statement.replace(/\bN(?=')/gi, '');
+      // Match the ISO dates returned by DATEADD and the course tables. Do not
+      // reinterpret numeric-looking phone numbers in unrelated constraints.
+      if (/\bNgayBatDau\s*,\s*NgayKetThuc\b/i.test(insert))
+        insert = insert.replace(/'(\d{4})(\d{2})(\d{2})'/g, "'$1-$2-$3'");
+      db.run(insert);
     } catch (err) {
       if (!/(CHECK|NOT NULL) constraint failed/i.test(err.message)) throw err;
       accepted = false;

@@ -168,7 +168,8 @@ function Help({ close }) {
       </p>
       <ol>
         <li>
-          <kbd>Ctrl</kbd> + <kbd>Enter</kbd> chạy toàn bộ hoặc đoạn đang chọn. Chỉ chạy toàn bộ mới kiểm thử.
+          Trong ô SQL, nhấn <kbd>F5</kbd> hoặc <kbd>Ctrl</kbd> + <kbd>Enter</kbd> để chạy toàn bộ mã hoặc đoạn
+          đang chọn. Chỉ chạy toàn bộ mới chấm điểm.
         </li>
         <li>
           <kbd>Ctrl</kbd> + <kbd>S</kbd> lưu nháp. <kbd>Ctrl</kbd> + <kbd>Space</kbd> gợi ý tên cột và câu
@@ -188,9 +189,9 @@ function Help({ close }) {
         </li>
       </ol>
       <p>
-        Bản web dùng SQLite, hỗ trợ một phần T-SQL như TOP, WITH TIES, YEAR, MONTH và DATEPART. Câu 2.3 mô
-        phỏng IF EXISTS hoặc UPDATE dựa trên inserted. Điểm chỉ để tự luyện. SQL và bài làm nằm trên trình
-        duyệt của bạn.
+        Bản web dùng SQLite và hỗ trợ một phần T-SQL. Có thể dùng LEFT, RIGHT, SUBSTRING, CHARINDEX, PATINDEX,
+        DATEADD, DATEDIFF, DATEPART và CONVERT trong truy vấn hoặc ràng buộc CHECK. Câu 2.3 mô phỏng IF EXISTS
+        hoặc UPDATE dựa trên inserted. Điểm chỉ để tự luyện. SQL và bài làm nằm trên trình duyệt của bạn.
       </p>
     </Modal>
   );
@@ -541,7 +542,7 @@ export function Workspace({ a, course, theme, online, update, finish }) {
           )}
           <div className="ide-foot">
             <span className="shortcuts">
-              <kbd>Ctrl</kbd> + <kbd>Enter</kbd> để thực thi
+              <kbd>F5</kbd> hoặc <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
             </span>
             {done && (
               <small className="read-only">

@@ -50,6 +50,7 @@ init().then((SQL) => {
   }
   console.log('All six exams start each question with the correct tables and row counts.');
   const run = (i, sql, selected = false, code = '101') => evaluate(SQL, course, { code, i, sql, selected });
+  require('./test-functions.cjs')(run, course);
   assert.equal(run(4, 'SELECT MaDV,TenDV FROM DICHVU').passed, false);
   assert.equal(run(4, 'SELECT * FROM PHONG', true).sets[0].rows.length, 12);
   assert.equal(run(4, 'SELECT COUNT(*) FROM CT_GDUNGHO', true, '302').sets[0].rows[0][0], 24);

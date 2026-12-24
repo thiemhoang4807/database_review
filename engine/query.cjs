@@ -1,37 +1,53 @@
+const { translate, textOperators } = require('./translate.cjs');
+const { installFunctions } = require('./functions.cjs');
 // Translate only the SQL Server constructs used by the course, never execute JavaScript from a query.
-function normalize(text, db) {
+function normalize(text, db, tables = {}) {
   if (!text.trim() || text.length > 40000) throw Error('Nhập từ 1 đến 40.000 ký tự SQL.');
-  const literals = [];
+  const literals = [],
+    unicode = new Set();
   let sql = text.replace(/\r/g, '').replace(/--[^\n]*|\/\*[\s\S]*?\*\/|N?'(?:''|[^'])*'/gi, (part) => {
     if (!/^N?'/i.test(part)) return ' ';
-    let s = part.replace(/^n'/i, "'");
+    if (/^n'/i.test(part)) unicode.add(literals.length);
+    const s = part.replace(/^n'/i, "'");
+    return '§' + (literals.push(s) - 1) + '§';
+  });
+  function restore(placeholder, n, offset, source) {
+    let s = literals[n] || "''";
+    const before = source.slice(Math.max(0, offset - 96), offset);
+    const after = source.slice(offset + placeholder.length, offset + placeholder.length + 64);
+    // Convert compact date literals used as comparison bounds only. String
+    // functions and explicit CONVERT styles must receive the original value.
+    const dateBound =
+      /(?:\bNgay\w*|\b(?:dateadd|datefromparts|eomonth|getdate)\([^()]*\)|\bcq_(?:try_)?convert\('date',[^()]*\))\s*(?:[<>=!]+|(?:NOT\s+)?BETWEEN)\s*$/i.test(
+        before,
+      ) ||
+      /\bBETWEEN\s+§\d+§\s+AND\s*$/i.test(before) ||
+      /^\s*[<>=!]+\s*(?:\w+\.)?Ngay\w*/i.test(after);
+    if (dateBound)
+      s = s
+        .replace(/^'((?:19|20)\d\d)(\d\d)(\d\d)'$/, "'$1-$2-$3'")
+        .replace(/^'(\d\d)\/(\d\d)\/(\d{4})'$/, "'$3-$2-$1'");
+    if (!/(?:[=<>]|\bLIKE|\bIN\s*\([^)]*|\bSET)\s*$/i.test(before)) return s;
     // Both spellings are accepted for the known labels from ScriptData.
     s = s.replace(
       /'(Đã xác nhận|Đã thanh toán|Đã hủy|Chưa thanh toán|Chờ xác nhận|Chưa xác nhận|Tiền mặt|Gạo|Chuyển khoản|Khu vui chơi|Ăn uống|Tổ chức|Đang kêu gọi|Kết thúc|Đã đạt mục tiêu|Cá nhân|Đang ở|Giặt ủi)'/giu,
       (v) => v.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('Đ', 'D').replaceAll('đ', 'd'),
     );
-    s = s
-      .replace(/^'((?:19|20)\d\d)(\d\d)(\d\d)'$/, "'$1-$2-$3'")
-      .replace(/^'(\d\d)\/(\d\d)\/(\d{4})'$/, "'$3-$2-$1'");
-    return '§' + (literals.push(s) - 1) + '§';
-  });
+    return s;
+  }
   sql = sql
     .replace(/\[([a-z0-9_]+)\]/gi, '$1')
     .replace(/\bdbo\s*\./gi, '')
     .replace(new RegExp('^\\s*(?:CREATE\\s+DATABASE|USE)\\s+' + db + '\\s*;?\\s*$', 'gim'), '')
     .replace(/^\s*(?:SET\s+(?:DATEFORMAT\s+(?:YMD|DMY)|NOCOUNT\s+(?:ON|OFF))|GO)\s*;?\s*$/gim, '\n;\n')
     .replace(/\bISNULL\s*\(/gi, 'IFNULL(')
-    .replace(/\bGETDATE\s*\(\s*\)/gi, "datetime('now')")
-    .replace(
-      /\bDATEPART\s*\(\s*(QUARTER|QQ|Q|YEAR|YYYY|YY|MM|MONTH|DAY|DD)\s*,/gi,
-      (_, unit) =>
-        (({ QQ: 'quarter', Q: 'quarter', YY: 'year', YYYY: 'year', MM: 'month', DD: 'day' })[
-          unit.toUpperCase()
-        ] || unit) + '(',
+    .replace(/\bCHARINDEX\s*\(/gi, 'cq_charindex(')
+    .replace(/\bCOUNT_BIG\s*\(/gi, 'COUNT(')
+    .replace(/\bVAR\s*\(/gi, 'variance(')
+    .replace(/\bDATALENGTH\s*\(\s*§(\d+)§\s*\)/gi, (_, n) =>
+      unicode.has(+n) ? '(2*length(§' + n + '§))' : 'length(§' + n + '§)',
     )
-    .replace(/\bCONVERT\s*\(\s*(?:DATE|DATETIME|SMALLDATETIME)\s*,\s*([\w.]+)\s*\)/gi, 'date($1)')
-    .replace(/\bCAST\s*\(\s*([\w.]+)\s+AS\s+DATE\s*\)/gi, 'date($1)')
-    .replace(/\b(?:N?VARCHAR)\s*\(\s*MAX\s*\)/gi, 'TEXT')
+    .replace(/\bCURRENT_TIMESTAMP\b/gi, 'GETDATE()')
     .replace(/\b(MONEY|SMALLDATETIME)\b/gi, (m) => m.toUpperCase())
     .replace(/\b(ALTER\s+TABLE|CREATE\s+TABLE|CREATE\s+(?:OR\s+ALTER\s+)?TRIGGER)\b/gi, ';\n$1')
     .replace(/(?:;\s*){2,}/g, ';\n')
@@ -39,7 +55,9 @@ function normalize(text, db) {
   if (/\b(?:attach|detach|load_extension|pragma|vacuum|sqlite_master|sqlite_schema|reindex)\b/i.test(sql))
     throw Error('Lệnh này nằm ngoài phạm vi luyện tập.');
   if (/^[;\s]*$/.test(sql)) throw Error('Hãy nhập mã SQL cho câu đang làm.');
-  return sql.replace(/§(\d+)§/g, (_, n) => literals[n] || "''");
+  return textOperators(translate(sql), tables)
+    .replace(/\b(?:N?VARCHAR)\s*\(\s*MAX\s*\)(?!')/gi, 'TEXT')
+    .replace(/§(\d+)§/g, restore);
 }
 function mask(s) {
   return s.replace(/'(?:''|[^'])*'|"(?:""|[^"])*"/g, (t) => '~'.repeat(t.length));
@@ -122,22 +140,11 @@ function topSql(sql) {
   }
   throw Error('Quá nhiều lệnh TOP lồng nhau.');
 }
-function sqlDate(v, n) {
-  if (v == null) return null;
-  const d = new Date(v);
-  return isNaN(+d)
-    ? null
-    : [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), Math.floor(d.getUTCMonth() / 3) + 1][n];
-}
 function createDb(SQL, src, rows) {
   const db = new SQL.Database();
   try {
     db.run('PRAGMA foreign_keys=ON; PRAGMA temp_store=MEMORY;');
-    ['year', 'month', 'day', 'quarter'].forEach((name, n) => db.create_function(name, (v) => sqlDate(v, n)));
-    db.create_function('len', (v) => (v == null ? null : String(v).trimEnd().length));
-    db.create_function('concat', (...a) => a.join(''));
-    db.create_function('leftstr', (s, n) => s?.slice(0, n) ?? null);
-    db.create_function('rightstr', (s, n) => s?.slice(-n) ?? null);
+    installFunctions(db);
     if (src) db.run(src.ddl);
     if (rows) {
       db.run('BEGIN');
@@ -162,7 +169,7 @@ function createDb(SQL, src, rows) {
 function runs(db, sql) {
   const sets = [];
   let affected = 0;
-  sql = topSql(sql).replace(/\b(left|right)\s*\(/gi, '$1str(');
+  sql = topSql(sql);
   for (const s of db.iterateStatements(sql)) {
     const columns = s.getColumnNames();
     if (columns.length > 60 || sets.length > 7) throw Error('Tối đa 8 bảng kết quả và 60 cột.');

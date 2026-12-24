@@ -11,12 +11,30 @@ Web tĩnh cho 6 mã đề năm học 2025–2026. Mở trang và chọn một đ
 - **Chỉ phần 3** là lựa chọn luyện riêng năm câu truy vấn, mở thẳng câu 3.1.
 - Thời gian thi thử là 75 phút, lấy theo đề đầy đủ. Chế độ luyện tập tự do không giới hạn thời gian. Cấu trúc này không xác nhận nội dung thi năm nay.
 - Chọn **Lược đồ** để xem từng bảng và mở thêm các dòng. Dữ liệu ca 1–2 gồm 115 dòng cho QLRESORT, ca 3 gồm 58 dòng cho QLTUTHIEN. Các trường nhận dạng cá nhân đã được thay thế, ngày theo ISO và chuỗi dữ liệu không dấu. Những bất nhất về ngày, tổng tiền được giữ lại và ghi chú trên trang chi tiết đề.
-- **Ctrl + Enter** thực thi, **Ctrl + S** lưu. Bôi đen mã để chạy một đoạn mà không chấm. Dùng **Nộp lại** sau khi sửa câu đã nộp. Có thể tải bài đã nộp thành tệp SQL hoặc ZIP.
+- Trong trình soạn thảo, **F5** hoặc **Ctrl + Enter** thực thi, **Ctrl + S** lưu, **Ctrl + Space** hiện gợi ý hàm. Bôi đen mã để chạy một đoạn mà không chấm. Dùng **Nộp lại** sau khi sửa câu đã nộp. Có thể tải bài đã nộp thành tệp SQL hoặc ZIP.
+
+## Luyện hàm T-SQL
+
+Ví dụ cho câu 2.2 đề 101
+
+```sql
+ALTER TABLE KHACHHANG
+ADD CONSTRAINT CHECKSDT
+CHECK (LEFT(SoDT, 1) = '0');
+```
+
+Các hàm dùng chung cho truy vấn, ràng buộc và biểu thức được hỗ trợ trong trigger.
+
+- Chuỗi gồm `LEFT`, `RIGHT`, `SUBSTRING`, `LEN`, `CHARINDEX`, `PATINDEX`, `STUFF`, `REPLICATE`, `REVERSE` và `CONCAT`. Có thể dùng mẫu `LIKE '0[39]%'`.
+- Ngày giờ gồm `DATEADD`, `DATEDIFF`, `DATEPART`, `DATENAME`, `DATEFROMPARTS`, `EOMONTH` và `GETDATE`. Dùng ngày ISO để tránh mơ hồ. Tên thứ và tháng theo tiếng Anh, tuần bắt đầu từ Chủ nhật. `GETDATE()` lấy giờ máy đang học.
+- Chuyển kiểu gồm `CAST`, `TRY_CAST`, `CONVERT`, `TRY_CONVERT` cho các kiểu thông dụng. Ví dụ `CONVERT(varchar(10), NgayDat, 103)` trả ngày theo dạng dd/mm/yyyy. Hỗ trợ một số mẫu `FORMAT`.
+
+Kiểm thử tự động so sánh với các kết quả SQL Server lưu sẵn trong `engine/sqlserver-results.json`. Không cần kết nối máy chủ SQL khi chạy test.
 - Muốn học cùng nhau, gửi URL trang tổng quan hoặc đường dẫn tới chi tiết đề. Đường dẫn trong màn hình làm bài phụ thuộc lịch sử riêng của từng trình duyệt.
 
 ## Giới hạn chấm
 
-Mỗi lượt chạy dùng SQLite trong Web Worker riêng, hủy sau 10 giây nếu quá thời gian. Cú pháp phổ biến như TOP, WITH TIES, YEAR, MONTH, DATEPART và một số ràng buộc được chuyển đổi. Trigger 2.3 chỉ mô phỏng các mẫu IF EXISTS với inserted hoặc UPDATE của đề 302. T-SQL nâng cao, biến, kiểu, collation và thông báo lỗi có thể khác SQL Server. Đây là công cụ ôn tập cá nhân. Các lời giải và đáp án được chuyển đến trình duyệt, không dùng để tổ chức thi thật.
+Web chạy SQLite trong Web Worker, hủy sau 10 giây nếu quá thời gian. Trigger 2.3 chỉ mô phỏng các mẫu IF EXISTS với inserted hoặc UPDATE của đề 302. Biến, thủ tục, quy tắc so sánh chuỗi, ép kiểu ngầm, DATALENGTH, độ chính xác của số và thời gian có thể khác SQL Server. Dùng CONCAT khi cần nối biểu thức phức tạp. Đây là công cụ ôn tập cá nhân. Các lời giải và đáp án được chuyển đến trình duyệt, không dùng để tổ chức thi thật.
 
 Phần 3 đối chiếu với kết quả của lời giải tham khảo chạy trước trên Microsoft SQL Server trên hai bộ dữ liệu. Phần 1 và 2 dùng kiểm tra lược đồ và các tình huống thử. Một đáp án vượt qua các trường hợp này vẫn có thể sai trên bộ khác. Điểm và lời giải không phải của trường.
 

@@ -7,7 +7,7 @@ function evaluate(SQL, course, { code, i, sql, selected = false }) {
     src = course.dbs[exam.db];
   const result = { selected, sets: [], affected: 0 };
   try {
-    const command = normalize(sql, exam.db);
+    const command = normalize(sql, exam.db, src.tables);
     const dql = i >= 4;
     for (const n of dql && !selected ? [0, 1] : [0]) {
       const db = createDb(SQL, i ? src : null, dql ? (n ? src.other : src.sample) : null);
@@ -47,7 +47,13 @@ function evaluate(SQL, course, { code, i, sql, selected = false }) {
     }
   } catch (err) {
     result.passed = false;
-    result.error = (err.message || String(err)).slice(0, 1200);
+    const message = (err.message || String(err)).slice(0, 1200);
+    const missing = /no such function:\s*(\S+)/i.exec(message);
+    result.error = missing
+      ? 'Bản web chưa nhận ra hàm ' +
+        missing[1] +
+        '(). Kiểm tra tên hàm hoặc chạy trên SQL Server để đối chiếu.'
+      : message;
   }
   result.ms = Math.round(performance.now() - t);
   return result;
