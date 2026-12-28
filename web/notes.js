@@ -42,7 +42,17 @@ export const notes = {
     'Chỉ xét giao dịch đã xác nhận. Người đó phải ủng hộ đủ mọi đợt và không có vật phẩm khác.',
   ],
 };
-export function tip(code, i, db) {
+export function tip(code, i, db, q) {
+  if (q.tip) return q.tip + ' Các cột cần trả về theo thứ tự ' + q.expected[0].columns.join(', ') + '.';
+  if (q.event)
+    return (
+      'Bắt sự kiện ' +
+      q.event +
+      '. Bản web mô phỏng một UPDATE trong thân trigger. Dùng ' +
+      (q.event === 'DELETE'
+        ? 'deleted và tính cả khi không còn chi tiết nào.'
+        : 'inserted và xử lý cả khi có nhiều dòng thay đổi.')
+    );
   if (!i)
     return (
       'Tạo bảng và khai báo khóa trong vùng thực hành trống. CREATE DATABASE ' +

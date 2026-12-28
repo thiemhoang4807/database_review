@@ -95,6 +95,8 @@ function Dashboard({ home, course, all }) {
   const [expanded, setExpanded] = useState(true);
   const [filter, setFilter] = useState('all');
   const entries = Object.entries(course.exams);
+  const [year, setYear] = useState(() => get('examYear', 'all'));
+  const years = [...new Set(entries.map(([, exam]) => exam.year || '2025–2026'))];
   const done = entries.filter(([id]) => all.some((a) => a.code === id && a.finished)).length;
   const total = all.reduce((n, a) => n + (a.submits || 0), 0);
   const stats = [
@@ -159,7 +161,7 @@ function Dashboard({ home, course, all }) {
           <div>
             <div className="row">
               <strong>IT004</strong>
-              <span className="chip">HK1 - 2025-2026</span>
+              <span className="chip">Học kỳ 1</span>
             </div>
             <div className="muted">Cơ sở dữ liệu</div>
           </div>
@@ -168,40 +170,57 @@ function Dashboard({ home, course, all }) {
           </span>
         </button>
         {expanded && (
-          <div className="assignments">
-            {entries.map(([code, { db }]) => {
-              const a = all.find((t) => t.code === code);
-              const status = !a ? 'new' : a.finished ? 'done' : 'active';
-              if (filter !== 'all' && filter !== status) return null;
-              return (
-                <a className="assignment" key={code} href={'#exam/' + code}>
-                  <div>
-                    <div className="row wrap">
-                      <b>
-                        Đề {code} · {course.dbs[db].title}
-                      </b>
-                      <span className="tag red">Bài kiểm tra</span>
+          <>
+            <div className="year-filter" role="group" aria-label="Chọn năm học">
+              {['all', ...years].map((y) => (
+                <button
+                  key={y}
+                  aria-pressed={year === y}
+                  onClick={() => {
+                    setYear(y);
+                    save('examYear', y);
+                  }}
+                >
+                  {y === 'all' ? 'Tất cả' : y}
+                </button>
+              ))}
+            </div>
+            <div className="assignments">
+              {entries.map(([code, { db, number, year: term = '2025–2026' }]) => {
+                if (year !== 'all' && term !== year) return null;
+                const a = all.find((t) => t.code === code);
+                const status = !a ? 'new' : a.finished ? 'done' : 'active';
+                if (filter !== 'all' && filter !== status) return null;
+                return (
+                  <a className="assignment" key={code} href={'#exam/' + code}>
+                    <div>
+                      <div className="row wrap">
+                        <b>
+                          Đề {number || code} · {course.dbs[db].title}
+                        </b>
+                        <span className="chip">{term}</span>
+                      </div>
+                      <div className="facts">
+                        <FileText /> 3 phần · 9 câu · 10 điểm <i /> <Database />
+                        {course.dbs[db].name || db}
+                      </div>
                     </div>
-                    <div className="facts">
-                      <FileText /> 3 phần · 9 câu · 10 điểm <i /> <Database />
-                      {db}
-                    </div>
-                  </div>
-                  {a && (
-                    <span className={'progress push ' + (a.finished ? 'green' : 'purple')}>
-                      {a.finished
-                        ? 'Đã nộp · ' + score(a) + (a.focus ? '/5' : '/10')
-                        : 'Đang làm · ' + count(a) + (a.focus ? '/5' : '/9')}
+                    {a && (
+                      <span className={'progress push ' + (a.finished ? 'green' : 'purple')}>
+                        {a.finished
+                          ? 'Đã nộp · ' + score(a) + (a.focus ? '/5' : '/10')
+                          : 'Đang làm · ' + count(a) + (a.focus ? '/5' : '/9')}
+                      </span>
+                    )}
+                    <span className={'arrow ' + (!a ? 'push' : '')}>
+                      <Play size={14} />
                     </span>
-                  )}
-                  <span className={'arrow ' + (!a ? 'push' : '')}>
-                    <Play size={14} />
-                  </span>
-                </a>
-              );
-            })}
-            <div className="empty-filter">Chưa có bài tập nào trong mục này.</div>
-          </div>
+                  </a>
+                );
+              })}
+              <div className="empty-filter">Chưa có bài tập nào trong mục này.</div>
+            </div>
+          </>
         )}
       </div>
     </>
@@ -292,7 +311,7 @@ function Detail({ course, code, history, begin, update }) {
           </span>
           <h1>
             THI THỰC HÀNH CUỐI KỲ 1<br />
-            ĐỀ {code} · 2025-2026
+            ĐỀ {exam.number || code} · {exam.year || '2025–2026'}
           </h1>
           <div className="row wrap">
             <Calendar className="purple" size={16} /> Mở tự do <Clock size={16} /> 75 phút{' '}
@@ -310,7 +329,7 @@ function Detail({ course, code, history, begin, update }) {
       <section className="card box">
         <h2>{db.title}</h2>
         <p>
-          {exam.db} · {db.label} · 6 bảng
+          {db.name || exam.db} · {db.label} · 6 bảng
         </p>
         <div className="scope" role="group" aria-label="Chọn phạm vi luyện tập">
           {[false, true].map((part) => (
@@ -338,7 +357,8 @@ function Detail({ course, code, history, begin, update }) {
           <div>
             <b>Phần 3 · Truy vấn</b>
             <span>
-              Đã nạp {db.count} dòng của {db.label.toLowerCase()}. Viết 5 truy vấn, không dùng CTE (WITH … AS).
+              Đã nạp {db.count} dòng {exam.year ? 'dữ liệu mô phỏng' : 'của ' + db.label.toLowerCase()}. Viết
+              5 truy vấn, không dùng CTE (WITH … AS).
             </span>
             <strong>5 điểm</strong>
           </div>
@@ -391,8 +411,11 @@ function Detail({ course, code, history, begin, update }) {
           <Database size={18} /> Dữ liệu phần 3 · {db.label}
         </h2>
         <p>
-          Phần 3 luôn dùng bộ dữ liệu có sẵn, độc lập với bài làm phần 1 và 2. Dữ liệu đã được ẩn danh và viết
-          không dấu, ví dụ <code>Da xac nhan</code>. Chỉ cần tải tệp nếu bạn muốn dùng SQL Server riêng.
+          Phần 3 luôn dùng bộ dữ liệu có sẵn, độc lập với bài làm phần 1 và 2.{' '}
+          {exam.year
+            ? 'PDF không kèm dữ liệu. Bộ luyện tập này dùng dữ liệu mô phỏng có dấu, ví dụ Đã thanh toán.'
+            : 'Dữ liệu đã được ẩn danh và viết không dấu, ví dụ Da xac nhan.'}{' '}
+          Chỉ cần tải tệp nếu bạn muốn dùng SQL Server riêng.
         </p>
         <a className="secondary dataset-link" href={'/' + exam.db + '.sql'} download>
           Tải {exam.db}.sql
@@ -403,9 +426,13 @@ function Detail({ course, code, history, begin, update }) {
             Lưu ý khi đối chiếu kết quả
           </summary>
           <p>
-            {exam.db === 'QLRESORT'
-              ? 'Hai dòng dịch vụ của DP003 có ngày sử dụng trước ngày nhận phòng. Các ngày được giữ theo tệp ca 1–2. Đề 202 câu 3.5 có thể trả về 0 dòng trên bộ này.'
-              : 'Ngày ủng hộ của GD01 đến GD09 nằm ngoài đợt kêu gọi. GD013 và GD014 có tổng tiền khác tổng chi tiết. GD014 còn có thành tiền khác số lượng nhân giá ước tính. Giữ nguyên các giá trị trong tệp ca 3.'}
+            {exam.year
+              ? exam.db === 'QLKB'
+                ? 'Dùng nvarchar(12) cho BENHNHAN.CCCD vì đề in nhầm thành nvachar(12). SoBHYT để NULL khi không có thẻ.'
+                : 'Đề 101 và 102 không có LoaiPT. Đề 201 và 202 có LoaiPT, riêng đề 202 không có NgayThue. Hãy dùng đúng tệp của đề đang làm.'
+              : exam.db === 'QLRESORT'
+                ? 'Hai dòng dịch vụ của DP003 có ngày sử dụng trước ngày nhận phòng. Các ngày được giữ theo tệp ca 1–2. Đề 202 câu 3.5 có thể trả về 0 dòng trên bộ này.'
+                : 'Ngày ủng hộ của GD01 đến GD09 nằm ngoài đợt kêu gọi. GD013 và GD014 có tổng tiền khác tổng chi tiết. GD014 còn có thành tiền khác số lượng nhân giá ước tính. Giữ nguyên các giá trị trong tệp ca 3.'}
           </p>
           <p>
             Khi chấm phần 3, hệ thống kiểm tra thêm một bộ dữ liệu bổ sung để phát hiện các truy vấn chỉ tình

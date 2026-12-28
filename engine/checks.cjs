@@ -101,7 +101,7 @@ function checkRule(db, checks) {
   for (const [statement, ok, val] of checks) {
     let accepted = true;
     try {
-      let insert = statement.replace(/\bN(?=')/gi, '');
+      let insert = statement.replace(/N?'(?:''|[^'])*'/gi, (s) => s.replace(/^N/i, ''));
       // Match the ISO dates returned by DATEADD and the course tables. Do not
       // reinterpret numeric-looking phone numbers in unrelated constraints.
       if (/\bNgayBatDau\s*,\s*NgayKetThuc\b/i.test(insert))
@@ -117,7 +117,7 @@ function checkRule(db, checks) {
 }
 function triggerBody(sql) {
   const trigger =
-    /^\s*;?\s*CREATE\s+(?:OR\s+ALTER\s+)?TRIGGER\s+(\w+)\s+ON\s+(\w+)\s+(?:AFTER|FOR)\s+((?:INSERT|UPDATE)(?:\s*,\s*(?:INSERT|UPDATE))*)\s+AS\b([\s\S]+)$/i.exec(
+    /^\s*;?\s*CREATE\s+(?:OR\s+ALTER\s+)?TRIGGER\s+(\w+)\s+ON\s+(\w+)\s+(?:AFTER|FOR)\s+((?:INSERT|UPDATE|DELETE)(?:\s*,\s*(?:INSERT|UPDATE|DELETE))*)\s+AS\b([\s\S]+)$/i.exec(
       sql,
     );
   if (!trigger)
@@ -130,8 +130,115 @@ function triggerBody(sql) {
     .replace(/^[\s;]+|[\s;]+$/g, '');
   return { name, table, events: events.toUpperCase(), body };
 }
-function checkTrigger(db, code, sql, schema) {
+// Reproduce the AFTER state, including a multi-row batch and an untouched bill.
+function checkAmounts(db, detail, body, event, lineAmount) {
+  const clinic = detail === 'CHITIETDT';
+  const header = clinic ? 'DONTHUOC' : 'PHIEUTINHTIEN';
+  const id = clinic ? 'MaDT' : 'MaPTT';
+  const item = clinic ? 'MaThuoc' : 'MaDV';
+  const total = clinic ? 'TriGiaDT' : 'SoTienDichVu';
+  const target = lineAmount ? detail : header;
+  // SQL Server allows UPDATE alias SET ... FROM table alias JOIN ... ON ...
+  // SQLite writes the target alias after UPDATE and moves the first ON to WHERE.
+  let update = body.replace(/\b(SET\s+)\w+\./i, '$1');
+  const join =
+    /^UPDATE\s+(\w+)\s+SET\s+([\s\S]+?)\s+FROM\s+(\w+)\s+(?:AS\s+)?\1\s+(?:INNER\s+)?JOIN\s+(.+?)\s+ON\s+([\s\S]+)$/i.exec(
+      update,
+    );
+  if (join) {
+    const [, alias, set, table, from, tail] = join;
+    const [on, ...extra] = tail.split(/\s+(?=(?:INNER\s+)?JOIN\b|WHERE\b)/i);
+    const where = extra.at(-1)?.match(/^WHERE\s+([\s\S]+)/i);
+    if (where) extra.pop();
+    update =
+      'UPDATE ' +
+      table +
+      ' AS ' +
+      alias +
+      ' SET ' +
+      set +
+      ' FROM ' +
+      [from, ...extra].join(' ') +
+      ' WHERE (' +
+      on +
+      ')' +
+      (where ? ' AND (' + where[1] + ')' : '');
+  }
+  if (!same(/^UPDATE\s+(\w+)\b/i.exec(update)?.[1], target) || update.includes(';'))
+    throw Error('Bản web mô phỏng một lệnh UPDATE trên ' + target + ' trong thân trigger.');
+  db.run('CREATE TEMP TABLE inserted AS SELECT * FROM ' + detail + ' WHERE 0');
+  db.run('CREATE TEMP TABLE deleted AS SELECT * FROM ' + detail + ' WHERE 0');
+  if (clinic) db.run("INSERT INTO THUOC(MaThuoc,DonGia) VALUES ('A',3000),('B',7000),('C',5000)");
+  else db.run("INSERT INTO DICHVU(MaDV,DonGia) VALUES ('A',3000),('B',7000),('C',5000)");
+  db.run('INSERT INTO ' + header + '(' + id + ',' + total + ") VALUES ('P1',13000),('P2',9000),('P3',5000)");
+  db.run(
+    'INSERT INTO ' +
+      detail +
+      " VALUES ('P1','A',2,6000),('P1','B',1,7000),('P2','A',3,9000),('P3','C',1,5000)",
+  );
+  if (event === 'DELETE') {
+    db.run('INSERT INTO ' + detail + " VALUES ('P1','C',1,5000)");
+    db.run('UPDATE ' + header + ' SET ' + total + '=18000 WHERE ' + id + "='P1'");
+  }
+  const load = 'INSERT INTO ' + detail + ' SELECT * FROM inserted';
+  for (const batch of [false, true]) {
+    db.run('DELETE FROM inserted; DELETE FROM deleted;');
+    if (event === 'INSERT') {
+      db.run(
+        'INSERT INTO inserted VALUES ' +
+          (batch ? "('P1','C',3,15000),('P2','B',2,14000)" : "('P2','C',4,20000)"),
+      );
+      if (lineAmount) db.run('UPDATE inserted SET ThanhTien = 0');
+      db.run(load);
+    } else {
+      const filter = batch ? id + " IN ('P1','P2') AND " + item + "='A'" : id + "='P1' AND " + item + "='B'";
+      db.run('INSERT INTO deleted SELECT * FROM ' + detail + ' WHERE ' + filter);
+      db.run('DELETE FROM ' + detail + ' WHERE ' + filter);
+      if (event === 'UPDATE') {
+        db.run('INSERT INTO inserted SELECT MaPTT,MaDV,ChiSoDV+1.5,ThanhTien FROM deleted');
+        db.run(load);
+      }
+    }
+    const expected = rows(
+      db,
+      lineAmount
+        ? 'SELECT c.ChiSoDV * d.DonGia FROM CHITIETTTDV c JOIN DICHVU d ON c.MaDV=d.MaDV ORDER BY MaPTT, c.MaDV'
+        : 'SELECT COALESCE(SUM(c.ThanhTien),0) FROM ' +
+            header +
+            ' p LEFT JOIN ' +
+            detail +
+            ' c USING (' +
+            id +
+            ') GROUP BY p.' +
+            id +
+            ' ORDER BY p.' +
+            id,
+    ).flat();
+    db.run(update);
+    const actual = rows(
+      db,
+      lineAmount
+        ? 'SELECT ThanhTien FROM CHITIETTTDV ORDER BY MaPTT, MaDV'
+        : 'SELECT ' + total + ' FROM ' + header + ' ORDER BY ' + id,
+    ).flat();
+    if (actual.length !== expected.length || actual.some((v, i) => v !== expected[i]))
+      return batch
+        ? 'Kiểm tra khi thay đổi nhiều dòng cùng lúc.' +
+            (event === 'DELETE' ? ' Tổng phải bằng 0 khi không còn chi tiết.' : '')
+        : 'Số tiền sau thao tác ' + event + ' chưa đúng.';
+  }
+  return '';
+}
+function checkTrigger(db, code, sql, schema, event) {
   const { name, table, events, body } = triggerBody(sql);
+  if (event) {
+    const clinic = !!schema.DONTHUOC;
+    const target = clinic ? 'CHITIETDT' : 'CHITIETTTDV';
+    if (!same(table, target) || !events.split(/\s*,\s*/).includes(event))
+      return 'Đề yêu cầu trigger ' + event + ' trên ' + target + '.';
+    schema[target].objects.push({ name, kind: 'SQL_TRIGGER', body: sql });
+    return checkAmounts(db, target, body, event, code === '2024-101' || code === '2024-102');
+  }
   const target = code === '102' ? 'DATPHONG' : code[0] === '3' ? 'GDUNGHO' : 'CTDICHVU';
   if (!same(table, target) || !events.includes('INSERT') || (code !== '302' && !events.includes('UPDATE')))
     return 'Kiểm tra bảng và các sự kiện cần bắt trong trigger.';

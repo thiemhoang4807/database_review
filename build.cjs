@@ -4,7 +4,11 @@ const fs = require('fs'),
   esbuild = require('esbuild');
 const modules = path.dirname(path.dirname(require.resolve('react')));
 fs.mkdirSync('dist', { recursive: true });
-for (const file of ['coffee.svg', 'course.json', 'QLRESORT.sql', 'QLTUTHIEN.sql']) {
+for (const file of [
+  'coffee.svg',
+  'course.json',
+  ...Object.keys(require('./static/course.json').dbs).map((db) => db + '.sql'),
+]) {
   fs.copyFileSync(path.join('static', file), path.join('dist', file));
 }
 // Keep stable filenames for the static ZIP, but refresh cached resources
@@ -35,7 +39,8 @@ esbuild.buildSync({
   loader: { '.ttf': 'file' },
   assetNames: '[name]',
 });
-const html = fs.readFileSync('static/index.html', 'utf8')
+const html = fs
+  .readFileSync('static/index.html', 'utf8')
   .replace('/app.js', assetUrl('app.js'))
   .replace('/app.css', assetUrl('app.css'));
 fs.writeFileSync('dist/index.html', html);

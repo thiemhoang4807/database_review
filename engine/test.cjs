@@ -23,18 +23,41 @@ init().then((SQL) => {
       else console.log('FAILED', code, q.num, r.error || r.message);
     }
   }
-  console.log('Passed', pass, 'of 54');
-  assert.equal(pass, 54);
+  console.log('Passed', pass, 'of 108');
+  assert.equal(pass, 108);
+  assert.equal(Object.keys(course.exams).length, 12);
   for (const [code, exam] of Object.entries(course.exams)) {
     const src = course.dbs[exam.db];
     const tables = Object.keys(src.tables);
     const counts = 'SELECT ' + tables.map((t) => '(SELECT COUNT(*) FROM ' + t + ') AS ' + t).join(', ');
     const runSelected = (i, sql) => evaluate(SQL, course, { code, i, sql, selected: true });
     const sampleCounts = tables.map((t) => src.sample[t].length);
+    assert.equal(exam.questions.length, 9);
+    assert.equal(
+      exam.questions.reduce((s, q) => s + q.points, 0),
+      10,
+    );
+    if (exam.year) {
+      const trigger = exam.questions[3];
+      assert.ok(
+        runSelected(
+          3,
+          trigger.sql.replace(
+            'AFTER ' + trigger.event,
+            'AFTER ' + (trigger.event === 'INSERT' ? 'DELETE' : 'INSERT'),
+          ),
+        ).error,
+      );
+      assert.ok(runSelected(3, trigger.sql.replace('ChiSoDV *', 'ChiSoDV +').replace('SUM(', 'MAX(')).error);
+      for (const q of exam.questions.slice(4)) {
+        assert.equal(q.expected.length, 2);
+        assert.ok(q.expected[0].rows.length);
+      }
+    }
     assert.equal(tables.length, 6);
     assert.equal(
       sampleCounts.reduce((a, b) => a + b, 0),
-      exam.db === 'QLRESORT' ? 115 : 58,
+      src.count,
     );
     // Move between sections out of order. Editing a table must never affect a different run.
     for (const i of [4, 1, 0, 2, 5, 3, 6, 7, 8]) {
@@ -60,8 +83,22 @@ init().then((SQL) => {
       tables.map(() => 0),
     );
   }
-  console.log('All six exams start each question with the correct tables and row counts.');
+  console.log('All twelve exams start each question with the correct tables and row counts.');
   const run = (i, sql, selected = false, code = '101') => evaluate(SQL, course, { code, i, sql, selected });
+  const charge =
+    'CREATE TRIGGER cost ON CHITIETTTDV AFTER INSERT AS BEGIN UPDATE c SET c.ThanhTien = i.ChiSoDV * d.DonGia FROM CHITIETTTDV c JOIN inserted i ON i.MaPTT=c.MaPTT AND i.MaDV=c.MaDV JOIN DICHVU d ON d.MaDV=i.MaDV; END;';
+  assert.ok(run(3, charge, false, '2024-101').passed);
+  assert.equal(run(0, course.exams['2024-201'].questions[0].sql, false, '2024-202').passed, false);
+  assert.equal(run(0, course.exams['2024-202'].questions[0].sql, false, '2024-201').passed, false);
+  assert.equal(run(8, course.exams['2024-201'].questions[8].sql, false, '2024-202').passed, false);
+  assert.equal(
+    run(7, course.exams['2024-101'].questions[7].sql.replace('LEFT JOIN', 'JOIN'), false, '2024-101').passed,
+    false,
+  );
+  assert.match(
+    run(4, 'WITH a AS (SELECT MaBN FROM BENHNHAN) SELECT * FROM a', false, '2024-302').error,
+    /CTE/,
+  );
   // Catch CTEs even if a student's last SELECT would otherwise earn full marks.
   const correct = course.exams['101'].questions[4].sql;
   const cte = 'WITH a AS (' + correct.replace(/;\s*$/, '') + ') SELECT * FROM a';

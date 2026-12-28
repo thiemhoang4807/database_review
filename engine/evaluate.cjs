@@ -7,7 +7,7 @@ function evaluate(SQL, course, { code, i, sql, selected = false }) {
     src = course.dbs[exam.db];
   const result = { selected, sets: [], affected: 0 };
   try {
-    const command = normalize(sql, exam.db, src.tables);
+    const command = normalize(sql, src.name || exam.db, src.tables);
     const dql = i >= 4;
     for (const n of dql && !selected ? [0, 1] : [0]) {
       const db = createDb(SQL, i ? src : null, dql ? (n ? src.other : src.sample) : null);
@@ -16,7 +16,7 @@ function evaluate(SQL, course, { code, i, sql, selected = false }) {
         const out = trigger ? { sets: [], affected: 0 } : i < 3 ? applyDdl(db, command) : runs(db, command);
         if (!n) Object.assign(result, out, { schema: inspect(db) });
         let failure = '';
-        if (trigger) failure = checkTrigger(db, code, command, result.schema);
+        if (trigger) failure = checkTrigger(db, code, command, result.schema, q.event);
         if (selected) {
           if (failure) throw Error(failure);
           break;
@@ -26,11 +26,11 @@ function evaluate(SQL, course, { code, i, sql, selected = false }) {
         else if (i === 3 && !trigger) failure = 'Chưa có định nghĩa trigger.';
         else if (dql) {
           if (!n) result.expected = q.expected[0];
-          failure = compare(out.sets, q.expected[n], i === 5);
+          failure = compare(out.sets, q.expected[n], !exam.year && i === 5);
         }
         if (failure) {
           result.passed = false;
-          result.message = (n ? 'Đúng trên dữ liệu ca thi, chưa khớp bộ bổ sung. ' : '') + failure;
+          result.message = (n ? 'Đúng trên dữ liệu mẫu, chưa khớp bộ bổ sung. ' : '') + failure;
           break;
         }
         result.passed = true;

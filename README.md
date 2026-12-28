@@ -2,17 +2,30 @@
 
 [Mở trang ôn tập trên Vercel](https://coffeequery-it004.vercel.app/) · [Thử đề 101](https://coffeequery-it004.vercel.app/#exam/101) · [Thử đề 301](https://coffeequery-it004.vercel.app/#exam/301)
 
-Web tĩnh cho 6 mã đề năm học 2025–2026. Mở trang và chọn một đề. Người học không cần cài phần mềm, tạo tài khoản hoặc kết nối SQL Server. Mỗi người dùng bộ nhớ của trình duyệt trên thiết bị đang học. Không có bảng điểm tập trung.
+Web tĩnh cho 12 đề thuộc hai năm học 2025–2026 và 2024–2025. Mở trang và chọn một đề. Người học không cần cài phần mềm, tạo tài khoản hoặc kết nối SQL Server. Mỗi người dùng bộ nhớ của trình duyệt trên thiết bị đang học. Không có bảng điểm tập trung.
 
 - **Đủ đề** là chế độ mặc định, gồm 9 câu và chấm trên 10 điểm. Mỗi câu mở một trình soạn thảo trống khi làm lần đầu. Các câu chạy độc lập.
   - **Phần 1 (3 điểm)** — Cơ sở dữ liệu trống. Tự tạo bảng, khai báo khóa chính và khóa ngoại.
   - **Phần 2 (2 điểm)** — Có sẵn 6 bảng với khóa và 0 dòng dữ liệu. Tự viết các ràng buộc và trigger. Mỗi lần chạy đều bắt đầu từ lược đồ chuẩn.
-  - **Phần 3 (5 điểm)** — 6 bảng đã có dữ liệu từ ScriptData. Viết trực tiếp các truy vấn. Bài làm ở hai phần đầu không ảnh hưởng đến dữ liệu phần 3.
+  - **Phần 3 (5 điểm)** — 6 bảng đã có dữ liệu từ ScriptData hoặc bộ mô phỏng của đề. Viết trực tiếp các truy vấn. Bài làm ở hai phần đầu không ảnh hưởng đến dữ liệu phần 3.
 - **Chỉ phần 3** là lựa chọn luyện riêng năm câu truy vấn, mở thẳng câu 3.1.
 - Cả luyện tập và thi thử đều chặn CTE dạng `WITH tên AS (...)` khi chạy và chấm bài. Các lời giải dùng truy vấn con, JOIN hoặc HAVING. Web vẫn hỗ trợ bí danh AS và TOP (1) WITH TIES để lấy các dòng đồng hạng.
 - Thời gian thi thử là 75 phút, lấy theo đề đầy đủ. Chế độ luyện tập tự do không giới hạn thời gian. Cấu trúc này không xác nhận nội dung thi năm nay.
 - Chọn **Lược đồ** để xem từng bảng và mở thêm các dòng. Dữ liệu ca 1–2 gồm 115 dòng cho QLRESORT, ca 3 gồm 58 dòng cho QLTUTHIEN. Các trường nhận dạng cá nhân đã được thay thế, ngày theo ISO và chuỗi dữ liệu không dấu. Những bất nhất về ngày, tổng tiền được giữ lại và ghi chú trên trang chi tiết đề.
 - Trong trình soạn thảo, **F5** hoặc **Ctrl + Enter** thực thi, **Ctrl + S** lưu, **Ctrl + Space** hiện gợi ý hàm. Bôi đen mã để chạy một đoạn mà không chấm. Dùng **Nộp lại** sau khi sửa câu đã nộp. Có thể tải bài đã nộp thành tệp SQL hoặc ZIP.
+
+## Học kỳ 1 năm 2024–2025
+
+Chọn **2024–2025** để lọc sáu đề từ PDF thực hành. Mã có tiền tố năm trong đường dẫn và lịch sử để giữ riêng bài cùng số. Dữ liệu có dấu do nhóm phát triển tạo để luyện tập. Mỗi câu truy vấn có hai bộ kiểm thử đối chiếu với SQL Server. Mở Quy ước luyện tập để xem cách hiểu đề và tên các cột kết quả.
+
+| Đề | Tệp khởi tạo trong CSDL trống | Khác biệt |
+|---|---|---|
+| [101](https://coffeequery-it004.vercel.app/#exam/2024-101), 102 | QLPT_101_102.sql | Không có LoaiPT |
+| [201](https://coffeequery-it004.vercel.app/#exam/2024-201) | QLPT_201.sql | Có LoaiPT và NgayThue |
+| [202](https://coffeequery-it004.vercel.app/#exam/2024-202) | QLPT_202.sql | Có LoaiPT và không có NgayThue |
+| [301](https://coffeequery-it004.vercel.app/#exam/2024-301), 302 | QLKB.sql | Dùng nvarchar(12) cho BENHNHAN.CCCD để sửa lỗi in nvachar |
+
+Các đề QLPT có 113 dòng dữ liệu mẫu, QLKB có 78 dòng. Các tệp khởi tạo chỉ dùng để luyện riêng phần 3 trên SQL Server.
 
 ## Luyện hàm T-SQL
 
@@ -35,7 +48,7 @@ Kiểm thử tự động so sánh với các kết quả SQL Server lưu sẵn 
 
 ## Giới hạn chấm
 
-Web chạy SQLite trong Web Worker, hủy sau 10 giây nếu quá thời gian. Trigger 2.3 chỉ mô phỏng các mẫu IF EXISTS với inserted hoặc UPDATE của đề 302. Biến, thủ tục, quy tắc so sánh chuỗi, ép kiểu ngầm, DATALENGTH, độ chính xác của số và thời gian có thể khác SQL Server. Dùng CONCAT khi cần nối biểu thức phức tạp. Đây là công cụ ôn tập cá nhân. Các lời giải và đáp án được chuyển đến trình duyệt, không dùng để tổ chức thi thật.
+Web chạy SQLite trong Web Worker, hủy sau 10 giây nếu quá thời gian. Câu 2.3 mô phỏng IF EXISTS và một số dạng UPDATE với inserted hoặc deleted. Mỗi đề 2024–2025 dùng một UPDATE trong thân trigger. Biến, thủ tục, quy tắc so sánh chuỗi, ép kiểu ngầm, DATALENGTH, độ chính xác của số và thời gian có thể khác SQL Server. Dùng CONCAT khi cần nối biểu thức phức tạp. Đây là công cụ ôn tập cá nhân. Các lời giải và đáp án được chuyển đến trình duyệt, không dùng để tổ chức thi thật.
 
 Phần 3 đối chiếu với kết quả của lời giải tham khảo chạy trước trên Microsoft SQL Server trên hai bộ dữ liệu. Phần 1 và 2 dùng kiểm tra lược đồ và các tình huống thử. Một đáp án vượt qua các trường hợp này vẫn có thể sai trên bộ khác. Điểm và lời giải không phải của trường.
 

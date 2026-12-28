@@ -115,7 +115,11 @@ export function DatasetStatus({ source, i }) {
         ? 'Phần 1 · Chưa có bảng hoặc dữ liệu. Tự tạo bảng và khóa theo đề.'
         : i < 4
           ? 'Phần 2 · Có sẵn 6 bảng và khóa, 0 dòng dữ liệu. Tự viết ràng buộc cho câu này.'
-          : 'Phần 3 · ' + source.label + ' · Đã nạp ' + source.count + ' dòng. Dữ liệu không dấu.'}
+          : 'Phần 3 · ' +
+            source.label +
+            ' · Đã nạp ' +
+            source.count +
+            (source.name ? ' dòng. Dữ liệu có dấu.' : ' dòng. Dữ liệu không dấu.')}
     </div>
   );
 }
@@ -148,7 +152,7 @@ function Samples({ db, source }) {
       <p className="dataset-hint">
         Ngày theo dạng YYYY-MM-DD. Mở từng bảng bên dưới để xem thêm các dòng dữ liệu.
       </p>
-      <a className="secondary dataset-link" href={'/' + db + '.sql'} download>
+      <a className="secondary dataset-link" href={'/' + (source.file || db) + '.sql'} download>
         Tải lược đồ và dữ liệu .sql
       </a>
       {Object.entries(source.sample).map(([name, rows]) => (

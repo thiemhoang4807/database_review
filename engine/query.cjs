@@ -42,6 +42,8 @@ function normalize(text, db, tables = {}) {
         .replace(/^'((?:19|20)\d\d)(\d\d)(\d\d)'$/, "'$1-$2-$3'")
         .replace(/^'(\d\d)\/(\d\d)\/(\d{4})'$/, "'$3-$2-$1'");
     if (!/(?:[=<>]|\bLIKE|\bIN\s*\([^)]*|\bSET)\s*$/i.test(before)) return s;
+    // The 2024 fixtures use Unicode labels as printed in the exam.
+    if (db === 'QLPT' || db === 'QLKB') return s;
     // Both spellings are accepted for the known labels from ScriptData.
     s = s.replace(
       /'(Đã xác nhận|Đã thanh toán|Đã hủy|Chưa thanh toán|Chờ xác nhận|Chưa xác nhận|Tiền mặt|Gạo|Chuyển khoản|Khu vui chơi|Ăn uống|Tổ chức|Đang kêu gọi|Kết thúc|Đã đạt mục tiêu|Cá nhân|Đang ở|Giặt ủi)'/giu,

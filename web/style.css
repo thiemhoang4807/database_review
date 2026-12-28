@@ -519,6 +519,24 @@ main {
   height: 32px;
   width: 32px;
 }
+.year-filter {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 14px;
+  flex-wrap: wrap;
+}
+.year-filter button {
+  color: var(--muted);
+  background: var(--soft2);
+  border-radius: 8px;
+  font-weight: 600;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.year-filter button[aria-pressed='true'] {
+  color: white;
+  background: var(--primary);
+}
 .assignments {
   background: var(--soft2);
   padding: 15px 16px 16px;

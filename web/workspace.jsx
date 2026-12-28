@@ -59,14 +59,14 @@ function Question({ q, db, i, source, code }) {
       <div className="paper question">{q.body}</div>
       <details
         className="note-detail"
-        open={i < 4 || (code === '302' && i === 4) || (code === '201' && i === 5)}
+        open={i < 4 || !!q.tip || (code === '302' && i === 4) || (code === '201' && i === 5)}
       >
         <summary>
           <Lightbulb size={14} />
           Quy ước luyện tập
           <ChevronDown size={14} />
         </summary>
-        {tip(code, i, db)}
+        {tip(code, i, db, q)}
         {i >= 4 && ' Không dùng CTE (WITH … AS). Có thể dùng truy vấn con trong FROM, JOIN hoặc IN.'}
       </details>
       <DatasetStatus {...{ source, i }} />
@@ -178,11 +178,11 @@ function Help({ close }) {
         </li>
         <li>
           Mỗi lần thực thi dùng CSDL mới. Câu 1 bắt đầu trống, phần 2 có bảng trống. Chỉ phần 3 nạp dữ liệu
-          ScriptData. Dùng GO trên dòng riêng để tách lô lệnh.
+          mẫu. Dùng GO trên dòng riêng để tách lô lệnh.
         </li>
         <li>
-          Cả luyện tập và thi thử đều chặn CTE <code>WITH tên AS (...)</code>. Bạn vẫn có thể đặt bí danh
-          bằng <code>AS</code> và dùng <code>TOP (1) WITH TIES</code> để lấy tất cả các dòng đồng hạng.
+          Cả luyện tập và thi thử đều chặn CTE <code>WITH tên AS (...)</code>. Bạn vẫn có thể đặt bí danh bằng{' '}
+          <code>AS</code> và dùng <code>TOP (1) WITH TIES</code> để lấy tất cả các dòng đồng hạng.
         </li>
         <li>
           Kiểm tra đúng tên cột, phân biệt chữ hoa, thứ tự cột và số dòng trùng. Chỉ kiểm tra thứ tự dòng ở
@@ -196,7 +196,8 @@ function Help({ close }) {
       <p>
         Bản web dùng SQLite và hỗ trợ một phần T-SQL. Có thể dùng LEFT, RIGHT, SUBSTRING, CHARINDEX, PATINDEX,
         DATEADD, DATEDIFF, DATEPART và CONVERT trong truy vấn hoặc ràng buộc CHECK. Câu 2.3 mô phỏng IF EXISTS
-        hoặc UPDATE dựa trên inserted. Điểm chỉ để tự luyện. SQL và bài làm nằm trên trình duyệt của bạn.
+        hoặc UPDATE dựa trên inserted hoặc deleted. Điểm chỉ để tự luyện. SQL và bài làm nằm trên trình duyệt
+        của bạn.
       </p>
     </Modal>
   );
@@ -204,8 +205,8 @@ function Help({ close }) {
 export function Workspace({ a, course, theme, online, update, finish }) {
   const { code, timed } = a,
     exam = course.exams[code],
-    db = exam.db,
-    source = course.dbs[db],
+    source = course.dbs[exam.db],
+    db = source.name || exam.db,
     done = !!a.finished;
   const [i, setI] = useState(a.current || 0),
     [tab, setTab] = useState('q'),
@@ -367,7 +368,16 @@ export function Workspace({ a, course, theme, online, update, finish }) {
       denyFull(true);
     }
   };
-  const caption = (n) => exam.questions[n].num + '. ' + names[n];
+  const topics = exam.year
+    ? [
+        ...names.slice(0, 5),
+        'Truy vấn kết hợp',
+        'Phép chia quan hệ',
+        'Thống kê theo nhóm',
+        'Tìm giá trị cực trị',
+      ]
+    : names;
+  const caption = (n) => exam.questions[n].num + '. ' + topics[n];
   return (
     <div className="workspace" style={{ '--left': width + '%', '--bottom': height + '%' }}>
       <div className="exam-head">
@@ -628,7 +638,7 @@ export function Workspace({ a, course, theme, online, update, finish }) {
       )}
       {modal === 'answer' && (
         <Modal title={'Lời giải tham khảo · Câu ' + q.num} close={close} wide>
-          <p>{tip(code, i, db)}</p>
+          <p>{tip(code, i, db, q)}</p>
           <pre>{answer}</pre>
           <button
             className="secondary"
